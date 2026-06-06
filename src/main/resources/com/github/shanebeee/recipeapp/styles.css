@@ -1,0 +1,420 @@
+/* ============================================================
+   RecipeApp Global Stylesheet
+   Aesthetic: Warm editorial / food-magazine
+   Palette: Deep terracotta, warm cream, forest green accents
+   ============================================================ */
+
+/* ── Root color variables ── */
+.root {
+    -color-bg:          #1c1410;
+    -color-surface:     #2a1e17;
+    -color-surface2:    #3a2a20;
+    -color-border:      #5a3e30;
+    -color-text:        #f5ede0;
+    -color-text-muted:  #a08070;
+    -color-accent:      #e06030;
+    -color-accent-warm: #c8824a;
+    -color-green:       #5a8a5a;
+    -color-green-light: #7ab87a;
+    -color-star:        #e8b84b;
+    -color-danger:      #c84040;
+
+    -fx-font-family: "Georgia, serif";
+    -fx-background-color: -color-bg;
+    -fx-text-fill: -color-text;
+}
+
+/* ── Typography ── */
+.label {
+    -fx-text-fill: -color-text;
+    -fx-font-family: "Georgia, serif";
+}
+
+.label-muted {
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 12px;
+}
+
+.label-title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text;
+}
+
+.label-heading {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text;
+}
+
+.label-subheading {
+    -fx-font-size: 15px;
+    -fx-text-fill: -color-accent-warm;
+    -fx-font-style: italic;
+}
+
+.label-accent {
+    -fx-text-fill: -color-accent;
+    -fx-font-weight: bold;
+}
+
+/* ── Layout helpers ── */
+.screen-root {
+    -fx-background-color: -color-bg;
+    -fx-padding: 0;
+}
+
+.sidebar {
+    -fx-background-color: -color-surface;
+    -fx-padding: 24 16 24 16;
+    -fx-pref-width: 200px;
+    -fx-border-color: -color-border;
+    -fx-border-width: 0 1 0 0;
+}
+
+.content-area {
+    -fx-background-color: -color-bg;
+    -fx-padding: 32 40 32 40;
+}
+
+.card {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 8, 0, 0, 2);
+}
+
+.card:hover {
+    -fx-border-color: -color-accent-warm;
+}
+
+.divider {
+    -fx-background-color: -color-border;
+    -fx-pref-height: 1;
+}
+
+/* ── Buttons ── */
+.button {
+    -fx-background-color: -color-surface2;
+    -fx-text-fill: -color-text;
+    -fx-background-radius: 6;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 8 18 8 18;
+    -fx-cursor: hand;
+    -fx-font-family: "Georgia, serif";
+    -fx-font-size: 13px;
+}
+
+.button:hover {
+    -fx-background-color: -color-border;
+}
+
+.button-primary {
+    -fx-background-color: -color-accent;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+    -fx-font-weight: bold;
+}
+
+.button-primary:hover {
+    -fx-background-color: derive(-color-accent, 15%);
+}
+
+.button-primary:disabled {
+    -fx-background-color: -color-border;
+    -fx-text-fill: -color-text-muted;
+    -fx-opacity: 0.7;
+}
+
+.button-success {
+    -fx-background-color: -color-green;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+}
+
+.button-success:hover {
+    -fx-background-color: -color-green-light;
+}
+
+.button-danger {
+    -fx-background-color: -color-danger;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+}
+
+.button-ghost {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-muted;
+    -fx-border-color: transparent;
+}
+
+.button-ghost:hover {
+    -fx-text-fill: -color-text;
+    -fx-background-color: -color-surface2;
+}
+
+/* Sidebar nav buttons */
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-muted;
+    -fx-border-color: transparent;
+    -fx-alignment: CENTER_LEFT;
+    -fx-pref-width: 168px;
+    -fx-padding: 10 12 10 12;
+    -fx-background-radius: 8;
+    -fx-font-size: 13px;
+}
+
+.nav-button:hover {
+    -fx-background-color: -color-surface2;
+    -fx-text-fill: -color-text;
+}
+
+.nav-button-active {
+    -fx-background-color: -color-surface2;
+    -fx-text-fill: -color-accent;
+    -fx-border-color: -color-accent;
+    -fx-border-width: 0 0 0 3;
+    -fx-background-radius: 0 8 8 0;
+}
+
+/* ── Text inputs ──────────────────────────────────────────────
+   JavaFX TextArea/TextField render text inside nested skin
+   sub-regions (.content, .scroll-pane, Text nodes) that ignore
+   the outer -fx-background-color.  We must target every layer.
+   ──────────────────────────────────────────────────────────── */
+
+/* Outer shell — border, radius, overall background */
+.text-field,
+.text-area,
+.password-field {
+    -fx-background-color: -color-surface2;
+    -fx-text-fill: -color-text;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-border-width: 1;
+    -fx-font-family: "Georgia, serif";
+    -fx-font-size: 13px;
+    -fx-prompt-text-fill: -color-text-muted;
+    -fx-highlight-fill: derive(-color-accent, -30%);
+    -fx-highlight-text-fill: -color-text;
+}
+
+.text-field:focused,
+.text-area:focused,
+.password-field:focused {
+    -fx-border-color: -color-accent;
+}
+
+/* TextField inner content pane */
+.text-field .content,
+.password-field .content {
+    -fx-background-color: -color-surface2;
+    -fx-padding: 8 12 8 12;
+}
+
+/* TextArea inner scroll pane wrapper — must be transparent so our
+   outer background shows, then the .content inside gets the color */
+.text-area .scroll-pane {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.text-area .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+/* The actual editable content region inside TextArea */
+.text-area .content {
+    -fx-background-color: -color-surface2;
+    -fx-text-fill: -color-text;
+    -fx-padding: 10 12 10 12;
+    -fx-font-family: "Georgia, serif";
+    -fx-font-size: 13px;
+}
+
+/* TextArea scroll bars — slim and dark so they don't distract */
+.text-area .scroll-bar:vertical,
+.text-area .scroll-bar:horizontal {
+    -fx-background-color: -color-surface2;
+    -fx-border-color: transparent;
+    -fx-pref-width: 8px;
+}
+
+.text-area .scroll-bar .thumb {
+    -fx-background-color: -color-border;
+    -fx-background-radius: 4;
+}
+
+.text-area .scroll-bar .track,
+.text-area .scroll-bar .track-background {
+    -fx-background-color: transparent;
+}
+
+.text-area .scroll-bar .increment-button,
+.text-area .scroll-bar .decrement-button,
+.text-area .scroll-bar .increment-arrow,
+.text-area .scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+    -fx-pref-width: 0;
+}
+
+/* ── Chat bubbles ── */
+.chat-bubble-user {
+    -fx-background-color: -color-accent;
+    -fx-background-radius: 16 16 4 16;
+    -fx-padding: 10 16 10 16;
+    -fx-text-fill: white;
+    -fx-max-width: 500px;
+}
+
+.chat-bubble-ai {
+    -fx-background-color: -color-surface2;
+    -fx-background-radius: 16 16 16 4;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16 16 16 4;
+    -fx-border-width: 1;
+    -fx-padding: 10 16 10 16;
+    -fx-text-fill: -color-text;
+    -fx-max-width: 560px;
+}
+
+/* ── Recipe cards ── */
+.recipe-card {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 20 24 20 24;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 10, 0, 0, 3);
+    -fx-pref-width: 280px;
+    -fx-max-width: 320px;
+}
+
+.recipe-card:hover {
+    -fx-border-color: -color-accent-warm;
+    -fx-effect: dropshadow(gaussian, rgba(200,130,74,0.3), 14, 0, 0, 4);
+}
+
+.recipe-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text;
+    -fx-wrap-text: true;
+}
+
+.recipe-desc {
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-text-muted;
+    -fx-wrap-text: true;
+    -fx-font-style: italic;
+}
+
+/* ── Star rating ── */
+.star-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 28px;
+    -fx-cursor: hand;
+    -fx-padding: 2 4 2 4;
+}
+
+.star-button-filled {
+    -fx-text-fill: -color-star;
+}
+
+/* ── Scroll pane (non-textarea) ── */
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical .thumb,
+.scroll-bar:horizontal .thumb {
+    -fx-background-color: -color-border;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar .track {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
+/* ── Tags/chips ── */
+.chip {
+    -fx-background-color: -color-surface2;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-border-width: 1;
+    -fx-padding: 4 12 4 12;
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 11px;
+}
+
+.chip-accent {
+    -fx-background-color: derive(-color-accent, -40%);
+    -fx-border-color: -color-accent;
+    -fx-text-fill: -color-accent;
+}
+
+.chip-green {
+    -fx-background-color: derive(-color-green, -40%);
+    -fx-border-color: -color-green;
+    -fx-text-fill: -color-green-light;
+}
+
+/* ── Progress / loading ── */
+.progress-indicator {
+    -fx-progress-color: -color-accent;
+}
+
+/* ── Separator ── */
+.separator .line {
+    -fx-border-color: -color-border;
+    -fx-border-width: 1 0 0 0;
+}
+
+/* ── Onboarding step indicator ── */
+.step-circle {
+    -fx-background-color: -color-surface2;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 50%;
+    -fx-background-radius: 50%;
+    -fx-border-width: 2;
+    -fx-min-width: 32px;
+    -fx-min-height: 32px;
+    -fx-max-width: 32px;
+    -fx-max-height: 32px;
+}
+
+.step-circle-active {
+    -fx-border-color: -color-accent;
+    -fx-background-color: derive(-color-accent, -50%);
+}
+
+.step-circle-done {
+    -fx-border-color: -color-green;
+    -fx-background-color: -color-green;
+}

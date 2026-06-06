@@ -1,0 +1,210 @@
+package com.github.shanebeee.recipeapp.ui;
+
+import com.github.shanebeee.recipeapp.AppContext;
+import com.github.shanebeee.recipeapp.model.Recipe;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Parent;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class RecipeSuggestScreen extends BaseScreen {
+
+    private final ScreenNavigator navigator;
+    private final String userRequest;
+    private final List<Recipe> suggestions = new ArrayList<>();
+
+    public RecipeSuggestScreen(ScreenNavigator navigator, String userRequest) {
+        this.navigator = navigator;
+        this.userRequest = userRequest;
+    }
+
+    @Override
+    public Parent getRoot() {
+        BorderPane root = new BorderPane();
+        root.getStyleClass().add("screen-root");
+        applyStyles(root);
+        root.setTop(buildTopBar());
+        root.setCenter(buildLoadingState());
+        fetchSuggestions(root);
+        return root;
+    }
+
+    private HBox buildTopBar() {
+        Button backBtn = new Button("← Back");
+        backBtn.getStyleClass().add("button");
+        backBtn.setOnAction(e -> navigator.showMain());
+
+        Label title = new Label("Recipe Suggestions");
+        title.getStyleClass().add("label-heading");
+
+        HBox bar = new HBox(16, backBtn, title);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setPadding(new Insets(16, 32, 16, 32));
+        bar.setStyle(TOP_BAR_STYLE);
+        return bar;
+    }
+
+    private VBox buildLoadingState() {
+        ProgressIndicator spinner = new ProgressIndicator();
+        spinner.setPrefSize(48, 48);
+        Label msg = new Label("Asking the AI for recipe ideas…");
+        msg.getStyleClass().add("label-subheading");
+        Label sub = new Label("\"" + truncate(userRequest, 80) + "\"");
+        sub.getStyleClass().add("label-muted");
+        sub.setWrapText(true);
+        sub.setMaxWidth(400);
+        VBox box = new VBox(16, spinner, msg, sub);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    private void fetchSuggestions(BorderPane root) {
+        String systemCtx = AppContext.get().getProfile().toAiSystemContext();
+        AppContext.get().getAi().suggestRecipes(systemCtx, userRequest, 3)
+                .thenAcceptAsync(recipes -> Platform.runLater(() -> {
+                    suggestions.addAll(recipes);
+                    root.setCenter(buildSuggestionsGrid());
+                }))
+                .exceptionally(ex -> {
+                    Platform.runLater(() -> root.setCenter(buildErrorState(ex.getMessage())));
+                    return null;
+                });
+    }
+
+    private ScrollPane buildSuggestionsGrid() {
+        Label heading = new Label("Here are 3 ideas for tonight:");
+        heading.getStyleClass().add("label-heading");
+
+        Label requestLabel = new Label("Based on: \"" + truncate(userRequest, 100) + "\"");
+        requestLabel.getStyleClass().add("label-muted");
+
+        HBox cards = new HBox(24);
+        cards.setAlignment(Pos.TOP_CENTER);
+        cards.setPadding(new Insets(16, 0, 16, 0));
+        for (Recipe recipe : suggestions) cards.getChildren().add(buildRecipeCard(recipe));
+
+        Button suggestMoreBtn = new Button("Suggest 3 More");
+        suggestMoreBtn.setGraphic(emojiLabel("🔄", 13));
+        suggestMoreBtn.getStyleClass().add("button");
+        suggestMoreBtn.setOnAction(e -> navigator.showRecipeSuggestions(userRequest));
+
+        VBox content = new VBox(16, heading, requestLabel, cards, suggestMoreBtn);
+        content.setAlignment(Pos.TOP_CENTER);
+        content.setPadding(new Insets(32, 48, 32, 48));
+
+        ScrollPane sp = new ScrollPane(content);
+        sp.setFitToWidth(true);
+        sp.getStyleClass().add("scroll-pane");
+        return sp;
+    }
+
+    private VBox buildRecipeCard(Recipe recipe) {
+        VBox card = new VBox(12);
+        card.getStyleClass().add("recipe-card");
+
+        Label title = new Label(recipe.getTitle());
+        title.getStyleClass().add("recipe-title");
+        title.setWrapText(true);
+
+        Label desc = new Label(recipe.getDescription());
+        desc.getStyleClass().add("recipe-desc");
+        desc.setWrapText(true);
+
+        // Show meal components (main + sides) if present
+        VBox componentsBox = new VBox(3);
+        if (recipe.getMealComponents() != null && !recipe.getMealComponents().isBlank()) {
+            for (String component : recipe.getMealComponents().split(",")) {
+                String c = component.strip();
+                if (!c.isBlank()) {
+                    Label compLbl = new Label("▸ " + c);
+                    compLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #c9a84c;");
+                    componentsBox.getChildren().add(compLbl);
+                }
+            }
+        }
+
+        Button thumbUp = new Button();
+        thumbUp.setGraphic(emojiLabel("👍", 20));
+        thumbUp.setStyle("-fx-background-color: transparent; -fx-border-color: transparent; -fx-cursor: hand; -fx-padding: 4;");
+
+        Button thumbDown = new Button();
+        thumbDown.setGraphic(emojiLabel("👎", 20));
+        thumbDown.setStyle("-fx-background-color: transparent; -fx-border-color: transparent; -fx-cursor: hand; -fx-padding: 4;");
+
+        Label thumbLabel = new Label("");
+        thumbLabel.getStyleClass().add("label-muted");
+
+        thumbUp.setOnAction(e -> {
+            recipe.setThumbsUp(true);
+            AppContext.get().getRecipeCache().addRecipe(recipe);
+            AppContext.get().saveRecipeCache();
+            thumbLabel.setText("Saved!");
+            thumbLabel.setStyle("-fx-text-fill: " + C_GREEN + ";");
+            thumbUp.setDisable(true);
+            thumbDown.setDisable(true);
+        });
+
+        thumbDown.setOnAction(e -> {
+            recipe.setThumbsUp(false);
+            thumbLabel.setText("Noted.");
+            thumbLabel.setStyle("-fx-text-fill: " + C_MUTED + ";");
+            thumbUp.setDisable(true);
+            thumbDown.setDisable(true);
+        });
+
+        HBox thumbRow = new HBox(6, thumbUp, thumbDown, thumbLabel);
+        thumbRow.setAlignment(Pos.CENTER_LEFT);
+
+        Button viewBtn = new Button("View Full Recipe  →");
+        viewBtn.getStyleClass().addAll("button", "button-primary");
+        viewBtn.setMaxWidth(Double.MAX_VALUE);
+        viewBtn.setOnAction(e -> {
+            recipe.setThumbsUp(true);
+            AppContext.get().getRecipeCache().addRecipe(recipe);
+            AppContext.get().saveRecipeCache();
+            navigator.showRecipeDetail(recipe);
+        });
+
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+
+        card.getChildren().addAll(title, desc, componentsBox, spacer, thumbRow, viewBtn);
+        return card;
+    }
+
+    private VBox buildErrorState(String message) {
+        // Translate common API errors into plain English
+        String friendly;
+        if (message.contains("503") || message.contains("UNAVAILABLE") || message.contains("high demand")) {
+            friendly = "The AI is experiencing high demand right now. Please wait a moment and try again.";
+        } else if (message.contains("401") || message.contains("403") || message.contains("API_KEY")) {
+            friendly = "API key error — please check your key in Settings.";
+        } else if (message.contains("429") || message.contains("RESOURCE_EXHAUSTED")) {
+            friendly = "Rate limit reached. Please wait a minute before trying again.";
+        } else if (message.contains("timed out") || message.contains("timeout")) {
+            friendly = "The request timed out. Please check your internet connection and try again.";
+        } else {
+            friendly = "Something went wrong connecting to the AI. Please try again.";
+        }
+        Label icon = emojiLabel("⚠️", 36);
+        Label msg = new Label(friendly);
+        msg.getStyleClass().add("label-subheading");
+        msg.setWrapText(true);
+        msg.setMaxWidth(480);
+        Button retryBtn = new Button("Try Again");
+        retryBtn.getStyleClass().addAll("button", "button-primary");
+        retryBtn.setOnAction(e -> navigator.showRecipeSuggestions(userRequest));
+        VBox box = new VBox(12, icon, msg, retryBtn);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    private String truncate(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max) + "…";
+    }
+}
