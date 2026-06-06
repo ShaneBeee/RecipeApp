@@ -1,23 +1,23 @@
 /* ============================================================
    RecipeApp Global Stylesheet
-   Aesthetic: Warm editorial / food-magazine
-   Palette: Deep terracotta, warm cream, forest green accents
+   Aesthetic: Midnight & Gold — sophisticated, restaurant-menu energy
+   Palette: Deep navy/slate backgrounds, rich amber-gold accents, warm linen text
    ============================================================ */
 
 /* ── Root color variables ── */
 .root {
-    -color-bg:          #1c1410;
-    -color-surface:     #2a1e17;
-    -color-surface2:    #3a2a20;
-    -color-border:      #5a3e30;
-    -color-text:        #f5ede0;
-    -color-text-muted:  #a08070;
-    -color-accent:      #e06030;
-    -color-accent-warm: #c8824a;
-    -color-green:       #5a8a5a;
-    -color-green-light: #7ab87a;
-    -color-star:        #e8b84b;
-    -color-danger:      #c84040;
+    -color-bg:          #0d1117;
+    -color-surface:     #131920;
+    -color-surface2:    #1e2535;
+    -color-border:      #2a3040;
+    -color-text:        #e8dfc8;
+    -color-text-muted:  #5a6878;
+    -color-accent:      #c9a84c;
+    -color-accent-warm: #e0c070;
+    -color-green:       #4a8a6a;
+    -color-green-light: #6aaa88;
+    -color-star:        #c9a84c;
+    -color-danger:      #c84848;
 
     -fx-font-family: "Georgia, serif";
     -fx-background-color: -color-bg;
@@ -67,7 +67,7 @@
 .sidebar {
     -fx-background-color: -color-surface;
     -fx-padding: 24 16 24 16;
-    -fx-pref-width: 200px;
+    -fx-pref-width: 220px;
     -fx-border-color: -color-border;
     -fx-border-width: 0 1 0 0;
 }
@@ -84,11 +84,11 @@
     -fx-border-radius: 10;
     -fx-border-width: 1;
     -fx-padding: 20;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 8, 0, 0, 2);
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 10, 0, 0, 3);
 }
 
 .card:hover {
-    -fx-border-color: -color-accent-warm;
+    -fx-border-color: -color-accent;
 }
 
 .divider {
@@ -116,13 +116,13 @@
 
 .button-primary {
     -fx-background-color: -color-accent;
-    -fx-text-fill: white;
+    -fx-text-fill: #0d1117;
     -fx-border-color: transparent;
     -fx-font-weight: bold;
 }
 
 .button-primary:hover {
-    -fx-background-color: derive(-color-accent, 15%);
+    -fx-background-color: -color-accent-warm;
 }
 
 .button-primary:disabled {
@@ -133,7 +133,7 @@
 
 .button-success {
     -fx-background-color: -color-green;
-    -fx-text-fill: white;
+    -fx-text-fill: #0d1117;
     -fx-border-color: transparent;
 }
 
@@ -164,7 +164,7 @@
     -fx-text-fill: -color-text-muted;
     -fx-border-color: transparent;
     -fx-alignment: CENTER_LEFT;
-    -fx-pref-width: 168px;
+    -fx-pref-width: 188px;
     -fx-padding: 10 12 10 12;
     -fx-background-radius: 8;
     -fx-font-size: 13px;
@@ -183,13 +183,7 @@
     -fx-background-radius: 0 8 8 0;
 }
 
-/* ── Text inputs ──────────────────────────────────────────────
-   JavaFX TextArea/TextField render text inside nested skin
-   sub-regions (.content, .scroll-pane, Text nodes) that ignore
-   the outer -fx-background-color.  We must target every layer.
-   ──────────────────────────────────────────────────────────── */
-
-/* Outer shell — border, radius, overall background */
+/* ── Text inputs ── */
 .text-field,
 .text-area,
 .password-field {
@@ -212,15 +206,12 @@
     -fx-border-color: -color-accent;
 }
 
-/* TextField inner content pane */
 .text-field .content,
 .password-field .content {
     -fx-background-color: -color-surface2;
     -fx-padding: 8 12 8 12;
 }
 
-/* TextArea inner scroll pane wrapper — must be transparent so our
-   outer background shows, then the .content inside gets the color */
 .text-area .scroll-pane {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
@@ -231,7 +222,6 @@
     -fx-background-color: transparent;
 }
 
-/* The actual editable content region inside TextArea */
 .text-area .content {
     -fx-background-color: -color-surface2;
     -fx-text-fill: -color-text;
@@ -240,7 +230,6 @@
     -fx-font-size: 13px;
 }
 
-/* TextArea scroll bars — slim and dark so they don't distract */
 .text-area .scroll-bar:vertical,
 .text-area .scroll-bar:horizontal {
     -fx-background-color: -color-surface2;
@@ -273,7 +262,7 @@
     -fx-background-color: -color-accent;
     -fx-background-radius: 16 16 4 16;
     -fx-padding: 10 16 10 16;
-    -fx-text-fill: white;
+    -fx-text-fill: #0d1117;
     -fx-max-width: 500px;
 }
 
@@ -296,14 +285,14 @@
     -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-padding: 20 24 20 24;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 10, 0, 0, 3);
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 12, 0, 0, 4);
     -fx-pref-width: 280px;
     -fx-max-width: 320px;
 }
 
 .recipe-card:hover {
-    -fx-border-color: -color-accent-warm;
-    -fx-effect: dropshadow(gaussian, rgba(200,130,74,0.3), 14, 0, 0, 4);
+    -fx-border-color: -color-accent;
+    -fx-effect: dropshadow(gaussian, rgba(201,168,76,0.25), 16, 0, 0, 4);
 }
 
 .recipe-title {
@@ -373,8 +362,13 @@
     -fx-font-size: 11px;
 }
 
+.chip:hover {
+    -fx-border-color: -color-accent;
+    -fx-text-fill: -color-accent;
+}
+
 .chip-accent {
-    -fx-background-color: derive(-color-accent, -40%);
+    -fx-background-color: derive(-color-accent, -60%);
     -fx-border-color: -color-accent;
     -fx-text-fill: -color-accent;
 }
@@ -411,7 +405,7 @@
 
 .step-circle-active {
     -fx-border-color: -color-accent;
-    -fx-background-color: derive(-color-accent, -50%);
+    -fx-background-color: derive(-color-accent, -60%);
 }
 
 .step-circle-done {

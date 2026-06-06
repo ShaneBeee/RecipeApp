@@ -32,6 +32,10 @@ public class Recipe {
     // Meal components — e.g. "Main: Chicken, Side: Roasted potatoes, Side: Green salad"
     private String mealComponents;
 
+    // Shopping list — populated when recipe was suggested in "Inspire Me" mode
+    // Contains only ingredients the user doesn't already have
+    private String shoppingList;
+
     public Recipe() {
         this.id = UUID.randomUUID().toString();
         this.createdAt = LocalDateTime.now();
@@ -99,4 +103,9 @@ public class Recipe {
 
     public String getMealComponents() { return mealComponents; }
     public void setMealComponents(String mealComponents) { this.mealComponents = mealComponents; }
+
+    public String getShoppingList() { return shoppingList; }
+    public void setShoppingList(String shoppingList) { this.shoppingList = shoppingList; }
+
+    public boolean hasShoppingList() { return shoppingList != null && !shoppingList.isBlank(); }
 }

@@ -34,7 +34,9 @@ public class ScreenNavigator {
     public void showApiKeySetup()                  { scene.setRoot(new ApiKeyScreen(this).getRoot()); }
     public void showOnboarding()                   { scene.setRoot(new OnboardingScreen(this).getRoot()); }
     public void showMain()                         { scene.setRoot(new MainScreen(this).getRoot()); }
-    public void showRecipeSuggestions(String req)  { scene.setRoot(new RecipeSuggestScreen(this, req).getRoot()); }
+    public void showRecipeSuggestions(String req, boolean inspireMode, java.util.List<String> sessionExtras) {
+        scene.setRoot(new RecipeSuggestScreen(this, req, inspireMode, sessionExtras).getRoot());
+    }
     public void showRecipeDetail(Recipe r)         { scene.setRoot(new RecipeDetailScreen(this, r).getRoot()); }
     public void showRecipeRating(Recipe r)         { scene.setRoot(new RecipeRatingScreen(this, r).getRoot()); }
     public void showSettings()                     { scene.setRoot(new SettingsScreen(this).getRoot()); }

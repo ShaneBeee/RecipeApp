@@ -25,7 +25,7 @@ import java.util.concurrent.CompletableFuture;
 public class GeminiProvider implements AIProvider {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiProvider.class);
-    private static final String MODEL    = "gemini-2.5-flash";
+    private static final String MODEL    = "gemini-2.5-flash-lite";
     private static final String BASE_URL =
             "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
 
@@ -60,22 +60,49 @@ public class GeminiProvider implements AIProvider {
     }
 
     @Override
-    public CompletableFuture<List<Recipe>> suggestRecipes(String systemContext, String userRequest, int count) {
-        String prompt = """
-                The user wants complete dinner suggestions. Return EXACTLY %d meals as a JSON array.
-                Each element must have exactly three fields:
-                  "title": the name of the COMPLETE meal (e.g. "Lemon Herb Chicken with Roasted Potatoes & Salad")
-                  "description": 1-2 sentences describing the full meal including the main dish AND sides (string, under 60 words)
-                  "components": a short comma-separated list of the meal components, e.g. "Main: Chicken breast, Side: Roasted potatoes, Side: Green salad"
-                Each suggestion must be a COMPLETE dinner — a main dish PLUS at least one side dish.
-                Do not suggest just a single dish with no sides.
-                Return ONLY the raw JSON array — no markdown fences, no explanation, no extra text.
+    public CompletableFuture<List<Recipe>> suggestRecipes(String systemContext,
+                                                           String userRequest,
+                                                           int count,
+                                                           boolean inspireMode) {
+        String prompt = inspireMode ? buildInspirePrompt(count, userRequest)
+                                    : buildPantryPrompt(count, userRequest);
+        return sendRequest(buildRequestBody(systemContext, prompt, TOKENS_SUGGESTIONS))
+                .thenApply(response -> parseRecipeSuggestions(extractText(response), inspireMode));
+    }
+
+    private String buildPantryPrompt(int count, String userRequest) {
+        return """
+                The user wants dinner suggestions using ONLY ingredients they already have.
+                IMPORTANT: Do NOT suggest any recipe that requires ingredients not in their pantry,
+                fridge, freezer, or spices. You may assume they have basic staples like water, oil,
+                salt, pepper, and butter unless stated otherwise.
+                Return EXACTLY %d meals as a JSON array. Each element must have exactly three fields:
+                  "title": the name of the COMPLETE meal including sides
+                  "description": 1-2 sentences describing the full meal (under 60 words)
+                  "components": comma-separated meal components, e.g. "Main: X, Side: Y"
+                Each suggestion must be a COMPLETE dinner — a main dish PLUS at least one side.
+                Return ONLY the raw JSON array — no markdown, no explanation, no extra text.
                 
                 User request: %s
                 """.formatted(count, userRequest);
+    }
 
-        return sendRequest(buildRequestBody(systemContext, prompt, TOKENS_SUGGESTIONS))
-                .thenApply(response -> parseRecipeSuggestions(extractText(response)));
+    private String buildInspirePrompt(int count, String userRequest) {
+        return """
+                The user wants inspiring dinner ideas — they're happy to shop for missing ingredients.
+                Suggest the BEST possible meals for their request, regardless of what they currently have.
+                Return EXACTLY %d meals as a JSON array. Each element must have exactly four fields:
+                  "title": the name of the COMPLETE meal including sides
+                  "description": 1-2 sentences describing the full meal (under 60 words)
+                  "components": comma-separated meal components, e.g. "Main: X, Side: Y"
+                  "shopping": a comma-separated list of ONLY the ingredients the user needs to buy
+                              that aren't already in their pantry, fridge, freezer, or spices.
+                              If they have everything, use an empty string.
+                Each suggestion must be a COMPLETE dinner — a main dish PLUS at least one side.
+                Return ONLY the raw JSON array — no markdown, no explanation, no extra text.
+                
+                User request: %s
+                """.formatted(count, userRequest);
     }
 
     @Override
@@ -290,27 +317,24 @@ public class GeminiProvider implements AIProvider {
         }
     }
 
-    private List<Recipe> parseRecipeSuggestions(String jsonText) {
+    private List<Recipe> parseRecipeSuggestions(String jsonText, boolean inspireMode) {
         List<Recipe> recipes = new ArrayList<>();
         try {
-            // Strip markdown fences if present
             String clean = jsonText.strip();
             if (clean.startsWith("```")) {
                 clean = clean.replaceAll("(?s)```[a-zA-Z]*\\n?", "").strip();
             }
-
-            // If the JSON is truncated, attempt to salvage complete objects
-            // by extracting only fully-formed {"title":...,"description":...} entries
             clean = repairTruncatedArray(clean);
-
             JsonNode array = mapper.readTree(clean);
             for (JsonNode node : array) {
                 String title      = node.path("title").asText("").strip();
                 String desc       = node.path("description").asText("").strip();
                 String components = node.path("components").asText("").strip();
+                String shopping   = node.path("shopping").asText("").strip();
                 if (!title.isBlank()) {
                     Recipe r = new Recipe(title, desc);
                     if (!components.isBlank()) r.setMealComponents(components);
+                    if (inspireMode && !shopping.isBlank()) r.setShoppingList(shopping);
                     recipes.add(r);
                 }
             }
