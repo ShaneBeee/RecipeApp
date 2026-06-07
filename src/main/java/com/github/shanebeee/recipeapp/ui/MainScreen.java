@@ -16,7 +16,7 @@ import java.util.List;
 
 public class MainScreen extends BaseScreen {
 
-    public enum Tab { DINNER, CHAT, HISTORY, SETTINGS }
+    public enum Tab { DINNER, CHAT, PLANNER, HISTORY, SETTINGS }
 
     private final ScreenNavigator navigator;
     private final Tab activeTab;
@@ -59,6 +59,8 @@ public class MainScreen extends BaseScreen {
         dinnerBtn.setOnAction(e -> navigator.showMain());
         Button chatBtn = textNavButton("✧", "Ask My Chef", activeTab == Tab.CHAT);
         chatBtn.setOnAction(e -> navigator.showCookingChat());
+        Button plannerBtn = textNavButton("◇", "Meal Planner", activeTab == Tab.PLANNER);
+        plannerBtn.setOnAction(e -> navigator.showMealPlanner());
         Button historyBtn = textNavButton("◈", "Recipe History", activeTab == Tab.HISTORY);
         historyBtn.setOnAction(e -> navigator.showHistory());
         Button settingsBtn = textNavButton("◎", "Settings", activeTab == Tab.SETTINGS);
@@ -72,7 +74,7 @@ public class MainScreen extends BaseScreen {
         Label userLabel = new Label("◆  " + name);
         userLabel.setStyle("-fx-text-fill: #5a6878; -fx-font-size: 12px;");
 
-        sidebar.getChildren().addAll(logo, appName, dinnerBtn, chatBtn, historyBtn, settingsBtn, spacer, userLabel);
+        sidebar.getChildren().addAll(logo, appName, dinnerBtn, chatBtn, plannerBtn, historyBtn, settingsBtn, spacer, userLabel);
         return sidebar;
     }
 

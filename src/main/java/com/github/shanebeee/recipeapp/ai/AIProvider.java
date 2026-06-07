@@ -30,4 +30,14 @@ public interface AIProvider {
                                                  String feedbackNotes);
 
     CompletableFuture<Boolean> validateApiKey(String apiKey);
+
+    /**
+     * Generates a combined shopping list for a weekly meal plan.
+     * Only includes ingredients the user doesn't already have.
+     *
+     * @param systemContext  full user profile (includes pantry)
+     * @param mealTitles     list of planned meal titles for the week
+     * @return a formatted shopping list grouped by category
+     */
+    CompletableFuture<String> generateShoppingList(String systemContext, List<String> mealTitles);
 }

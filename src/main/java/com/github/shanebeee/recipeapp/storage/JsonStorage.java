@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.github.shanebeee.recipeapp.ai.AIProviderType;
+import com.github.shanebeee.recipeapp.model.MealPlan;
 import com.github.shanebeee.recipeapp.model.RecipeCache;
 import com.github.shanebeee.recipeapp.model.UserProfile;
 import org.slf4j.Logger;
@@ -36,13 +37,15 @@ public class JsonStorage {
     private final Path appDir;
     private final Path profilePath;
     private final Path recipesPath;
+    private final Path mealPlanPath;
     private final ObjectMapper mapper;
     private final Preferences prefs;
 
     public JsonStorage() {
         appDir = Path.of(System.getProperty("user.home"), APP_DIR_NAME);
-        profilePath = appDir.resolve("profile.json");
-        recipesPath = appDir.resolve("recipes.json");
+        profilePath  = appDir.resolve("profile.json");
+        recipesPath  = appDir.resolve("recipes.json");
+        mealPlanPath = appDir.resolve("mealplan.json");
         prefs = Preferences.userNodeForPackage(JsonStorage.class);
 
         mapper = new ObjectMapper()
@@ -102,6 +105,28 @@ public class JsonStorage {
     }
 
     // -------------------------------------------------------------------------
+    // MealPlan
+    // -------------------------------------------------------------------------
+
+    public MealPlan loadMealPlan() {
+        if (!Files.exists(mealPlanPath)) return new MealPlan();
+        try {
+            return mapper.readValue(mealPlanPath.toFile(), MealPlan.class);
+        } catch (IOException e) {
+            log.error("Failed to load meal plan, returning empty plan", e);
+            return new MealPlan();
+        }
+    }
+
+    public void saveMealPlan(MealPlan plan) {
+        try {
+            mapper.writeValue(mealPlanPath.toFile(), plan);
+        } catch (IOException e) {
+            log.error("Failed to save meal plan", e);
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // API Key + Provider (Java Preferences)
     // -------------------------------------------------------------------------
 
@@ -149,6 +174,7 @@ public class JsonStorage {
         // Delete JSON files
         tryDelete(profilePath);
         tryDelete(recipesPath);
+        tryDelete(mealPlanPath);
 
         // Clear Preferences node
         try {

@@ -4,6 +4,7 @@ import com.github.shanebeee.recipeapp.ai.AIProvider;
 import com.github.shanebeee.recipeapp.ai.AIProviderType;
 import com.github.shanebeee.recipeapp.ai.GeminiProvider;
 import com.github.shanebeee.recipeapp.ai.OpenAIProvider;
+import com.github.shanebeee.recipeapp.model.MealPlan;
 import com.github.shanebeee.recipeapp.model.Pantry;
 import com.github.shanebeee.recipeapp.model.RecipeCache;
 import com.github.shanebeee.recipeapp.model.UserProfile;
@@ -27,12 +28,14 @@ public class AppContext {
     private AIProvider aiProvider;
     private UserProfile userProfile;
     private RecipeCache recipeCache;
+    private MealPlan mealPlan;
 
     private AppContext() {
         storage = new JsonStorage();
         userProfile = storage.loadProfile();
         recipeCache = storage.loadRecipeCache();
-        aiProvider = buildProvider(storage.loadProviderType(), storage.loadApiKey());
+        mealPlan    = storage.loadMealPlan();
+        aiProvider  = buildProvider(storage.loadProviderType(), storage.loadApiKey());
 
         // Migrate any comma-separated strings saved by old text-area fields
         migrateCommaSeparatedLists();
@@ -125,6 +128,8 @@ public class AppContext {
     // Save helpers
     // -------------------------------------------------------------------------
 
+    public void saveMealPlan() { storage.saveMealPlan(mealPlan); }
+
     public void saveProfile() {
         storage.saveProfile(userProfile);
     }
@@ -141,6 +146,7 @@ public class AppContext {
     public AIProvider  getAi()           { return aiProvider; }
     public UserProfile getProfile()      { return userProfile; }
     public RecipeCache getRecipeCache()  { return recipeCache; }
+    public MealPlan    getMealPlan()     { return mealPlan; }
 
     public boolean isSetupComplete() {
         return storage.isProviderConfigured() && userProfile.isOnboardingComplete();

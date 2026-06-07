@@ -257,6 +257,8 @@ public class RecipeSuggestScreen extends BaseScreen {
         msg.getStyleClass().add("label-subheading");
         msg.setWrapText(true);
         msg.setMaxWidth(480);
+        msg.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        msg.setAlignment(Pos.CENTER);
         Button retryBtn = new Button("Try Again");
         retryBtn.getStyleClass().addAll("button", "button-primary");
         retryBtn.setOnAction(e -> navigator.showRecipeSuggestions(userRequest, inspireMode, sessionExtras));

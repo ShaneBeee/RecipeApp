@@ -144,6 +144,26 @@ public class OpenAIProvider implements AIProvider {
     }
 
     @Override
+    public CompletableFuture<String> generateShoppingList(String systemContext, List<String> mealTitles) {
+        String meals = String.join("\n", mealTitles.stream().map(t -> "- " + t).toList());
+        String prompt = """
+                I'm planning to cook these meals:
+                %s
+                
+                Based on my pantry, fridge, freezer, and spices, generate a shopping list
+                of ONLY ingredients I need to buy. Format rules:
+                - Group by category with ## headings (Meat & Fish, Produce, Dairy, Dry Goods, Other)
+                - Each item on its own line starting with "- "
+                - Include quantities where relevant (e.g. "- 2 chicken breasts")
+                - Do NOT put multiple items on one line separated by commas
+                - Summary line at top: "X items to buy"
+                - If I have everything, say "You have everything you need!"
+                """.formatted(meals);
+        return sendRequest(buildRequestBody(systemContext, prompt, 1500))
+                .thenApply(this::extractText);
+    }
+
+    @Override
     public CompletableFuture<Boolean> validateApiKey(String key) {
         String tempKey = this.apiKey;
         this.apiKey = key;

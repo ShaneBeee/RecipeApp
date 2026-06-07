@@ -90,13 +90,13 @@ public class UserProfile {
             sb.append("Allergies: ").append(String.join(", ", allergies)).append("\n");
 
         if (!likedFoods.isEmpty())
-            sb.append("Foods they enjoy: ").append(String.join(", ", likedFoods)).append("\n");
+            sb.append("Foods they enjoy (preference only — NOT necessarily in stock): ").append(String.join(", ", likedFoods)).append("\n");
 
         if (!dislikedFoods.isEmpty())
-            sb.append("Foods they dislike: ").append(String.join(", ", dislikedFoods)).append("\n");
+            sb.append("Foods they dislike or avoid (never suggest these): ").append(String.join(", ", dislikedFoods)).append("\n");
 
         if (!cuisinePreferences.isEmpty())
-            sb.append("Preferred cuisines: ").append(String.join(", ", cuisinePreferences)).append("\n");
+            sb.append("Preferred cuisines (use to guide style, not ingredient availability): ").append(String.join(", ", cuisinePreferences)).append("\n");
 
         if (!appliances.isEmpty()) {
             sb.append("Kitchen appliances available: ").append(String.join(", ", appliances)).append("\n");
@@ -106,6 +106,8 @@ public class UserProfile {
         }
 
         sb.append("\n--- CURRENT PANTRY ---\n");
+        sb.append("IMPORTANT: For pantry mode suggestions, ONLY use ingredients listed below. ");
+        sb.append("Liked foods above are preferences, NOT available stock. Do NOT assume any liked food is in the pantry unless it also appears below.\n");
         sb.append(pantry.toAiContext());
 
         if (!recipeHistorySummaries.isEmpty()) {
@@ -114,7 +116,8 @@ public class UserProfile {
         }
 
         sb.append("\nAlways respect dietary restrictions and allergies strictly. ");
-        sb.append("Suggest recipes using ingredients the user likely has on hand when possible. ");
+        sb.append("In pantry mode: suggest recipes using ONLY ingredients in the pantry list above — ");
+        sb.append("liked foods are taste preferences and must NOT be assumed to be available unless also listed in the pantry. ");
         sb.append("Learn from their feedback over time.");
 
         return sb.toString();

@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.github.shanebeee"
-version = "1.0-SNAPSHOT"
+version = "1.0.0"
 
 java {
     toolchain {
@@ -28,21 +28,54 @@ repositories {
 }
 
 dependencies {
-    // HTTP client (built-in Java 11+, no extra dep needed)
-    // JSON serialization
     implementation("com.fasterxml.jackson.core:jackson-databind:2.18.2")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.2")
-
-    // Logging
     implementation("org.slf4j:slf4j-api:2.0.16")
     implementation("ch.qos.logback:logback-classic:1.5.12")
-
-    // Testing
     testImplementation(platform("org.junit:junit-bom:5.11.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.test {
-    useJUnitPlatform()
+tasks.jar {
+    manifest {
+        attributes["Main-Class"] = "com.github.shanebeee.recipeapp.Main"
+    }
+    // Remove the from(configurations.runtimeClasspath...) line!
+}
+
+tasks.register<Exec>("jpackageMac") {
+    // 1. Depend on 'jar' to build your app module, and 'compileJava' to ensure classes are fresh
+    dependsOn(tasks.jar)
+
+    doFirst {
+        val jpackageDir = layout.buildDirectory.dir("jpackage").get().asFile
+        mkdir(jpackageDir)
+
+        val jarFile = tasks.jar.get().archiveFile.get().asFile
+
+        // 2. Grab the actual module path files (the individual JavaFX jars)
+        // instead of relying purely on the fat JAR
+        val runtimeFiles = configurations.runtimeClasspath.get().files
+        val modulePathFiles = runtimeFiles + jarFile
+        val modulePathString = modulePathFiles.joinToString(File.pathSeparator)
+
+        commandLine(
+            "jpackage",
+            "--type", "dmg",
+            "--input", jarFile.parent,
+            "--main-jar", jarFile.name,
+            "--main-class", "com.github.shanebeee.recipeapp.Main",
+            "--name", "RecipeApp",
+            "--app-version", project.version.toString(),
+            "--dest", jpackageDir.absolutePath,
+            "--icon", "src/main/resources/com/github/shanebeee/recipeapp/icon.icns",
+
+            // 3. Feed the module path to jpackage so it finds JavaFX 24
+            "--module-path", modulePathString,
+
+            // 4. Explicitly tell jpackage to bake these modules into the Mac bundle
+            "--add-modules", "com.github.shanebeee.recipeapp,javafx.controls,javafx.fxml,javafx.web"
+        )
+    }
 }

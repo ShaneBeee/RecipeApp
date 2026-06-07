@@ -186,6 +186,41 @@ public class GeminiProvider implements AIProvider {
     }
 
     @Override
+    public CompletableFuture<String> generateShoppingList(String systemContext, List<String> mealTitles) {
+        String meals = String.join("\n", mealTitles.stream().map(t -> "- " + t).toList());
+        String prompt = """
+                I'm planning to cook these meals this week:
+                %s
+                
+                Based on my pantry, fridge, freezer, and spices listed in my profile,
+                generate a shopping list of ONLY the ingredients I need to buy.
+                Do NOT include anything I already have.
+                
+                IMPORTANT formatting rules:
+                - Group items by category using ## headings (e.g. ## Meat & Fish, ## Produce, ## Dairy, ## Dry Goods, ## Other)
+                - Each ingredient must be on its own separate line starting with "- "
+                - Include quantity/amount where relevant (e.g. "- 2 chicken breasts", "- 500ml heavy cream")
+                - Do NOT use commas to separate multiple items on one line
+                - At the very top, write a single summary line like "X items to buy"
+                - If you already have everything needed, just say "You have everything you need!"
+                
+                Example format:
+                8 items to buy
+                
+                ## Meat & Fish
+                - 2 chicken breasts
+                - 200g shrimp
+                
+                ## Produce
+                - 1 bunch asparagus
+                - 3 cloves garlic
+                """.formatted(meals);
+
+        return sendRequest(buildRequestBody(systemContext, prompt, TOKENS_RECIPE))
+                .thenApply(this::extractText);
+    }
+
+    @Override
     public CompletableFuture<Boolean> validateApiKey(String key) {
         String tempKey = this.apiKey;
         this.apiKey = key;
@@ -263,14 +298,24 @@ public class GeminiProvider implements AIProvider {
                         request, HttpResponse.BodyHandlers.ofString());
 
                 if (response.statusCode() == 503 && attemptsLeft > 1) {
-                    // Overloaded — throw a specific exception so the retry handler catches it
-                    throw new RetryableException("503");
+                    throw new RetryableException("503", 2);
+                }
+
+                // 429 — rate limited. Gemini tells us exactly how long to wait.
+                if (response.statusCode() == 429 && attemptsLeft > 1) {
+                    int delay = parseRetryDelay(response.body());
+                    throw new RetryableException("429", delay);
                 }
 
                 if (response.statusCode() != 200) {
                     log.error("Gemini API error {}: {}", response.statusCode(), response.body());
-                    throw new RuntimeException(
-                            "Gemini API error " + response.statusCode() + ": " + response.body());
+                    String friendly = switch (response.statusCode()) {
+                        case 401, 403 -> "API key error (" + response.statusCode() + ") — please check your key in Settings.";
+                        case 404      -> "Model not found — the API key may not have access to this model.";
+                        case 500      -> "Gemini server error — please try again.";
+                        default       -> "Gemini API error " + response.statusCode();
+                    };
+                    throw new RuntimeException(friendly);
                 }
 
                 return mapper.readTree(response.body());
@@ -282,11 +327,12 @@ public class GeminiProvider implements AIProvider {
             }
         }).exceptionally(ex -> {
             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-            if (cause instanceof RetryableException && attemptsLeft > 1) {
-                int delay = (int) Math.pow(2, 4 - attemptsLeft); // 2s, 4s, 8s
-                log.warn("Gemini 503 — retrying in {}s ({} attempts left)", delay, attemptsLeft - 1);
+            if (cause instanceof RetryableException rte && attemptsLeft > 1) {
+                int delay = rte.delaySecs;
+                log.warn("Gemini {} — retrying in {}s ({} attempts left)",
+                        rte.getMessage(), delay, attemptsLeft - 1);
+                RetryStatusListener.notifyRetrying(delay);
                 try { Thread.sleep(delay * 1000L); } catch (InterruptedException ignored) {}
-                // Block until the retry completes then return its result
                 return sendWithRetry(body, attemptsLeft - 1).join();
             }
             // Non-retryable or out of attempts
@@ -295,9 +341,35 @@ public class GeminiProvider implements AIProvider {
         });
     }
 
-    /** Marker exception for retryable HTTP errors (503). */
+    /**
+     * Parses the retry delay from a Gemini 429 response body.
+     * The response includes a "retryDelay": "16s" field we can use directly.
+     * Falls back to 20s if we can't parse it.
+     */
+    private int parseRetryDelay(String responseBody) {
+        try {
+            JsonNode root = mapper.readTree(responseBody);
+            JsonNode details = root.path("error").path("details");
+            if (details.isArray()) {
+                for (JsonNode detail : details) {
+                    JsonNode retryDelay = detail.path("retryDelay");
+                    if (!retryDelay.isMissingNode()) {
+                        String delayStr = retryDelay.asText().replace("s", "").strip();
+                        return (int) Math.ceil(Double.parseDouble(delayStr)) + 1; // +1 for safety
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return 20; // safe fallback
+    }
+
+    /** Marker exception for retryable HTTP errors (503, 429). */
     private static class RetryableException extends RuntimeException {
-        RetryableException(String code) { super(code); }
+        final int delaySecs;
+        RetryableException(String code, int delaySecs) {
+            super(code);
+            this.delaySecs = delaySecs;
+        }
     }
 
     // -------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 package com.github.shanebeee.recipeapp.ui;
 
 import com.github.shanebeee.recipeapp.AppContext;
+import com.github.shanebeee.recipeapp.ai.RetryStatusListener;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -17,6 +18,7 @@ public class CookingChatScreen extends BaseScreen {
     private final List<String> chatHistory = new ArrayList<>();
     private VBox chatBox;
     private ScrollPane chatScroll;
+    private boolean chatScrollLocked = true;
     private TextField inputField;
     private Button sendBtn;
 
@@ -67,6 +69,12 @@ public class CookingChatScreen extends BaseScreen {
         chatScroll = new ScrollPane(chatBox);
         chatScroll.setFitToWidth(true);
         chatScroll.getStyleClass().add("scroll-pane");
+        // Auto-scroll locked to bottom unless user scrolls up
+        chatScroll.vvalueProperty().addListener((obs, oldVal, newVal) ->
+                chatScrollLocked = newVal.doubleValue() >= chatScroll.getVmax() - 0.01);
+        chatBox.heightProperty().addListener((obs, oldH, newH) -> {
+            if (chatScrollLocked) Platform.runLater(() -> chatScroll.setVvalue(chatScroll.getVmax()));
+        });
         panel.setCenter(chatScroll);
 
         panel.setBottom(buildInputBar());
@@ -154,11 +162,11 @@ public class CookingChatScreen extends BaseScreen {
         chatHistory.add("User: " + userMessage);
         scrollToBottom();
 
-        Label typing = new Label("Your chef is thinking…");
-        typing.setStyle("-fx-text-fill: " + C_MUTED + "; -fx-font-size: 12px; -fx-font-style: italic; -fx-padding: 4 0 4 8;");
-        typing.setUserData("typing");
-        chatBox.getChildren().add(typing);
+        HBox thinkingBubble = addThinkingBubble(chatBox);
         scrollToBottom();
+
+        // Show feedback in the bubble if the AI needs to retry
+        RetryStatusListener.set(delaySecs -> startCountdownInBubble(thinkingBubble, delaySecs));
 
         inputField.setDisable(true);
         sendBtn.setDisable(true);
@@ -166,7 +174,8 @@ public class CookingChatScreen extends BaseScreen {
         AppContext.get().getAi()
                 .chat(buildSystemContext(), buildConversationPrompt())
                 .thenAcceptAsync(reply -> Platform.runLater(() -> {
-                    chatBox.getChildren().removeIf(n -> "typing".equals(n.getUserData()));
+                    RetryStatusListener.set(null);
+                    removeThinkingBubble(chatBox, thinkingBubble);
                     inputField.setDisable(false);
                     sendBtn.setDisable(inputField.getText().isBlank());
                     inputField.requestFocus();
@@ -176,7 +185,7 @@ public class CookingChatScreen extends BaseScreen {
                 }))
                 .exceptionally(ex -> {
                     Platform.runLater(() -> {
-                        chatBox.getChildren().removeIf(n -> "typing".equals(n.getUserData()));
+                        removeThinkingBubble(chatBox, thinkingBubble);
                         inputField.setDisable(false);
                         addChatBubble(chatBox, "Sorry, I couldn't connect. Please check your API key and try again.", false);
                     });
@@ -211,5 +220,8 @@ public class CookingChatScreen extends BaseScreen {
         chatBox.getChildren().add(buildQuickQuestions());
     }
 
-    private void scrollToBottom() { Platform.runLater(() -> chatScroll.setVvalue(1.0)); }
+    private void scrollToBottom() {
+        chatScrollLocked = true;
+        Platform.runLater(() -> chatScroll.setVvalue(chatScroll.getVmax()));
+    }
 }

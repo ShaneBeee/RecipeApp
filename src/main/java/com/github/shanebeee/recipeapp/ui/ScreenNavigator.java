@@ -42,6 +42,7 @@ public class ScreenNavigator {
     public void showSettings()                     { scene.setRoot(new SettingsScreen(this).getRoot()); }
     public void showHistory()                      { scene.setRoot(new HistoryScreen(this).getRoot()); }
     public void showCookingChat()                  { scene.setRoot(new CookingChatScreen(this).getRoot()); }
+    public void showMealPlanner()                  { scene.setRoot(new MealPlannerScreen(this).getRoot()); }
 
     public Stage getStage() { return stage; }
     public Scene getScene() { return scene; }
