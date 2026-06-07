@@ -5,6 +5,7 @@ import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
 
+import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
@@ -47,7 +48,34 @@ public class AppIcon {
                     "/com/github/shanebeee/recipeapp/icon.png");
             if (url == null) return null;
             try (InputStream is = url.openStream()) {
-                return new Image(is);
+                // Load the raw image
+                BufferedImage raw = ImageIO.read(is);
+                if (raw == null) return null;
+
+                // Add macOS-style padding: scale content to ~80% and center it
+                // This matches Apple HIG — icons shouldn't bleed to the edge
+                int size    = Math.max(raw.getWidth(), raw.getHeight());
+                int padded  = (int)(size * 1.25);  // canvas is 25% larger than content
+                int offset  = (padded - size) / 2;
+
+                BufferedImage canvas = new BufferedImage(padded, padded, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = canvas.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g.setRenderingHint(RenderingHints.KEY_RENDERING,
+                        RenderingHints.VALUE_RENDER_QUALITY);
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                // Transparent background
+                g.setComposite(AlphaComposite.Clear);
+                g.fillRect(0, 0, padded, padded);
+                g.setComposite(AlphaComposite.SrcOver);
+                // Draw the icon centered with padding
+                g.drawImage(raw, offset, offset, size, size, null);
+                g.dispose();
+
+                // Convert to JavaFX Image
+                return bufferedImageToFxImage(canvas);
             }
         } catch (Exception e) {
             return null;
